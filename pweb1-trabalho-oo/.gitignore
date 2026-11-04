@@ -1,0 +1,6 @@
+cookies.txt
+*.log
+.vscode/
+
+# Reservas salvas pelo formulário (bônus de persistência)
+dados/
