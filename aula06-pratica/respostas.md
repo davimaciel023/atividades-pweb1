@@ -108,7 +108,7 @@ Content-Type: application/json
 ```
 
 ### Caminho da requisição
-GET /perfil-json -> rota (web.php) -> closure -> array convertido em JSON pelo Laravel -> HTML/JSON 200
+GET /perfil-json -> rota (web.php) -> closure -> array convertido em JSON pelo Laravel -> JSON 200
 
 ### Respostas
 a) A primeira linha muda: /perfil-json responde `200 OK`, e /perfil-criado responde `201 Created`. O corpo é o mesmo, mas o 201 avisa que algo novo foi criado. Usei `response()->json([...], 201)` para mudar o status, já que a rota só devolvia um array o status padrão seria 200.
@@ -120,17 +120,94 @@ c) Com `8.0`, o JSON saiu como `"media":8`, sem o `.0`. O JSON não tem separaç
 ## A03: Tabuada e idade
 
 ### Saídas
+
+**curl.exe -i http://127.0.0.1:8000/tabuada/7**
 ```
-(cole aqui a saída do curl.exe -i)
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:57:35 GMT
+
+7 x 1 = 7<br>7 x 2 = 14<br>7 x 3 = 21<br>7 x 4 = 28<br>7 x 5 = 35<br>7 x 6 = 42<br>7 x 7 = 49<br>7 x 8 = 56<br>7 x 9 = 63<br>7 x 10 = 70<br>
+```
+
+**curl.exe -i http://127.0.0.1:8000/tabuada/sete**
+```
+HTTP/1.1 404 Not Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:57:35 GMT
+Content-Type: text/html; charset=utf-8
+
+<!doctype html>
+```
+
+**curl.exe -i http://127.0.0.1:8000/idade/2005**
+```
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:57:35 GMT
+
+Quem nasceu em 2005 tem ou vai fazer 21 anos em 2026.
+```
+
+**curl.exe -i http://127.0.0.1:8000/idade/dois-mil**
+```
+HTTP/1.1 404 Not Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:57:35 GMT
+Content-Type: text/html; charset=utf-8
+
+<!doctype html>
+```
+
+**curl.exe -i http://127.0.0.1:8000/boas-vindas-turma**
+```
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:57:36 GMT
+
+Bem-vinda, turma de ADS!
+```
+
+**curl.exe -i http://127.0.0.1:8000/boas-vindas-turma/Redes**
+```
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:57:36 GMT
+
+Bem-vinda, turma de Redes!
 ```
 
 ### Caminho da requisição
-_(ex.: GET /cartao -> rota (web.php) -> closure -> HTML 200)_
+GET /tabuada/7 -> rota (web.php) com whereNumber -> closure com for de 1 a 10 -> texto com `<br>` -> HTML 200
 
 ### Respostas
-a) _(responda aqui)_
-b) _(responda aqui)_
-c) _(responda aqui)_
+a) Na tabuada, a página que apareceu foi a de 404 (Página não encontrada), que é a view erro404. Quem respondeu foi a rota fallback, a última do web.php. O whereNumber não aceita "sete", então a rota da tabuada nem roda e a requisição cai no fallback.
+
+b) Sem o whereNumber, `/tabuada/sete` chega na closure. Aí o `$numero * $i` tenta multiplicar uma palavra por um número, e o PHP 8 lança um TypeError ("Unsupported operand types: string * int"). Com APP_DEBUG=true a página mostra o erro com status 500. Coloquei o whereNumber de volta depois do teste. Ele existe para barrar essa entrada antes da closure.
+
+c) O `?` em `{turma?}` deixa o segmento opcional, então `/boas-vindas-turma` funciona sem nada depois. Quando o segmento falta, a closure é chamada sem argumento e o valor padrão `'ADS'` é o que entra. Sem esse padrão, a closure exige o parâmetro e o PHP lança um ArgumentCountError ("Too few arguments"), com status 500. Devolvi o padrão depois do teste.
 
 ## A04: Status e redirecionamentos
 
