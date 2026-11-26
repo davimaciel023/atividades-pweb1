@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CardapioController;
+use App\Http\Controllers\InscricaoController;
 use App\Http\Controllers\ProdutoController;
 use Illuminate\Support\Facades\Route;
 
@@ -91,6 +92,10 @@ Route::get('/cardapio-do-dia', [CardapioController::class, 'index'])->name('card
 Route::get('/produtos/categoria/{categoria}', [ProdutoController::class, 'categoria'])->whereAlpha('categoria')->name('produtos.categoria');
 
 Route::get('/produtos/{id}/json', [ProdutoController::class, 'showJson'])->whereNumber('id')->name('produtos.show-json');
+
+Route::get('/inscricao', [InscricaoController::class, 'create'])->name('inscricao.create');
+
+Route::post('/inscricao', [InscricaoController::class, 'store'])->name('inscricao.store');
 
 Route::fallback(function () {
     return response()->view('erro404', [], 404);
