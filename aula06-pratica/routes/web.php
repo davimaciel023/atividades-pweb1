@@ -7,7 +7,7 @@ Route::get('/', function () {
     return view('home');
 })->name('home');
 
-Route::get('/sobre', function () {
+Route::get('/quem-somos', function () {
     return view('sobre');
 })->name('sobre');
 
@@ -85,7 +85,7 @@ Route::redirect('/loja', '/feira');
 
 Route::permanentRedirect('/produtos-antigos', '/produtos');
 
-Route::get('/cardapio', function () {
+Route::get('/cardapio-do-dia', function () {
     $pratos = [
         ['nome' => 'Baião de dois', 'preco' => 18.0],
         ['nome' => 'Tapioca de queijo', 'preco' => 8.5],
