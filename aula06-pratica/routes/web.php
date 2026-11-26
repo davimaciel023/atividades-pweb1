@@ -88,6 +88,8 @@ Route::permanentRedirect('/produtos-antigos', '/produtos');
 
 Route::get('/cardapio-do-dia', [CardapioController::class, 'index'])->name('cardapio');
 
+Route::get('/produtos/categoria/{categoria}', [ProdutoController::class, 'categoria'])->whereAlpha('categoria')->name('produtos.categoria');
+
 Route::fallback(function () {
     return response()->view('erro404', [], 404);
 });
