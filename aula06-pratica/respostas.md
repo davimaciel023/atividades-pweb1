@@ -307,17 +307,77 @@ d) Use 301 quando o endereço mudou para sempre, como /produtos-antigos indo par
 ## A05: O cardápio da feira
 
 ### Saídas
+
+Teste 1: com os 3 pratos (antes da Panelada)
+
+**curl.exe -i http://127.0.0.1:8000/cardapio**
 ```
-(cole aqui a saída do curl.exe -i)
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:58:52 GMT
+
+<main>    <h1>Cardápio</h1>
+<p>Pratos hoje: 3</p>
+<li>Baião de dois - R$ 18,00</li>
+<li>Tapioca de queijo - R$ 8,50</li>
+<li>Cuscuz com ovo - R$ 7,00</li>
+```
+
+Teste 2: com `$pratos = []`
+
+**curl.exe -i http://127.0.0.1:8000/cardapio**
+```
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:58:52 GMT
+
+<main>    <h1>Cardápio</h1>
+<p>Pratos hoje: 0</p>
+<li>Cardápio do dia ainda não definido.</li>
+```
+
+Teste 3: com a Panelada (`<b>Panelada</b>`)
+
+**curl.exe -i http://127.0.0.1:8000/cardapio**
+```
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:58:52 GMT
+
+<main>    <h1>Cardápio</h1>
+<p>Pratos hoje: 4</p>
+<li>Baião de dois - R$ 18,00</li>
+<li>Tapioca de queijo - R$ 8,50</li>
+<li>Cuscuz com ovo - R$ 7,00</li>
+<li>&lt;b&gt;Panelada&lt;/b&gt; - R$ 22,00</li>
+```
+
+Trecho do código-fonte (equivale ao Ctrl+U), com `curl -s http://127.0.0.1:8000/cardapio | grep Panelada`:
+```
+<li>&lt;b&gt;Panelada&lt;/b&gt; - R$ 22,00</li>
 ```
 
 ### Caminho da requisição
-_(ex.: GET /cartao -> rota (web.php) -> closure -> HTML 200)_
+GET /cardapio -> rota (web.php) com ->name('cardapio') -> closure monta $pratos -> view cardapio (estende layouts.app) -> HTML 200
 
 ### Respostas
-a) _(responda aqui)_
-b) _(responda aqui)_
-c) _(responda aqui)_
+a) O caminho é: GET /cardapio, a rota em routes/web.php com o nome `cardapio`, a closure que monta o array de pratos, a view `cardapio` que estende o layout `app`, e a resposta 200 em HTML.
+
+b) A linha no código-fonte ficou assim: `<li>&lt;b&gt;Panelada&lt;/b&gt; - R$ 22,00</li>`. Não ficou em negrito porque o `{ }` do Blade passa o texto pelo htmlspecialchars, que troca `<` por `&lt;` e `>` por `&gt;`. O navegador lê isso como texto e não como tag. Isso protege o site contra XSS: se alguém cadastrasse um nome com `<script>`, o código apareceria como texto e não rodaria no navegador de quem visita.
+
+c) O Blade juntou três arquivos: `cardapio.blade.php` (o conteúdo da página, com o h1, a contagem e a lista), `layouts/app.blade.php` (a estrutura HTML, o CSS e o `@yield` que recebe o conteúdo) e `partials/menu.blade.php` (o menu, incluído pelo `@include`). O HTML final é a soma dos três.
 
 ## A06: Menu completo e rotas com nome
 
