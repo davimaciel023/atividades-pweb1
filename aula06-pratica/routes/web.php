@@ -73,6 +73,18 @@ Route::get('/boas-vindas-turma/{turma?}', function ($turma = 'ADS') {
     return "Bem-vinda, turma de {$turma}!";
 });
 
+Route::get('/admin', function () {
+    return response('Área restrita', 403);
+});
+
+Route::get('/em-breve', function () {
+    return response('Página em construção', 503);
+});
+
+Route::redirect('/loja', '/feira');
+
+Route::permanentRedirect('/produtos-antigos', '/produtos');
+
 Route::fallback(function () {
     return response()->view('erro404', [], 404);
 });
