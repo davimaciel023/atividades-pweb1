@@ -70,17 +70,52 @@ c) O caminho é: GET /cartao, a rota em routes/web.php, a closure (função anô
 ## A02: Meu perfil em JSON
 
 ### Saídas
+
+**curl.exe -i http://127.0.0.1:8000/perfil-json**
 ```
-(cole aqui a saída do curl.exe -i)
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Content-Type: application/json
+
+{"nome":"Davi Maciel","semestre":4,"media":8.5,"bolsista":false,"disciplinas":["Programa\u00e7\u00e3o Web I","Banco de Dados","Engenharia de Software"],"endereco":{"cidade":"Boa Viagem","uf":"CE"}}
+```
+
+**curl.exe -i http://127.0.0.1:8000/perfil-criado**
+```
+HTTP/1.1 201 Created
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Content-Type: application/json
+
+{"nome":"Davi Maciel","semestre":4,"media":8.5,"bolsista":false,"disciplinas":["Programa\u00e7\u00e3o Web I","Banco de Dados","Engenharia de Software"],"endereco":{"cidade":"Boa Viagem","uf":"CE"}}
+```
+
+**curl.exe -i http://127.0.0.1:8000/perfil-json (com media 8.0, teste temporário)**
+```
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Content-Type: application/json
+
+{"nome":"Davi Maciel","semestre":4,"media":8,"bolsista":false,"disciplinas":["Programa\u00e7\u00e3o Web I","Banco de Dados","Engenharia de Software"],"endereco":{"cidade":"Boa Viagem","uf":"CE"}}
 ```
 
 ### Caminho da requisição
-_(ex.: GET /cartao -> rota (web.php) -> closure -> HTML 200)_
+GET /perfil-json -> rota (web.php) -> closure -> array convertido em JSON pelo Laravel -> HTML/JSON 200
 
 ### Respostas
-a) _(responda aqui)_
-b) _(responda aqui)_
-c) _(responda aqui)_
+a) A primeira linha muda: /perfil-json responde `200 OK`, e /perfil-criado responde `201 Created`. O corpo é o mesmo, mas o 201 avisa que algo novo foi criado. Usei `response()->json([...], 201)` para mudar o status, já que a rota só devolvia um array o status padrão seria 200.
+
+b) `true/false` do PHP viram `true/false` no JSON, sem aspas. O array de disciplinas virou `[ ]`, porque tem chaves numéricas de 0 até 2 (lista). O array de endereço virou `{ }`, porque as chaves são textos (`cidade` e `uf`), e o JSON chama isso de objeto. O Laravel decide pelo tipo das chaves, não pelo nome da variável.
+
+c) Com `8.0`, o JSON saiu como `"media":8`, sem o `.0`. O JSON não tem separação entre inteiro e decimal, então o PHP escreve 8.0 como 8. Para manter o `.0` precisaria de uma opção extra do json_encode (JSON_PRESERVE_ZERO_FRACTION). Voltei o valor para 8.5 depois do teste.
 
 ## A03: Tabuada e idade
 
