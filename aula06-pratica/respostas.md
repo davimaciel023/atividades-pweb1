@@ -212,18 +212,97 @@ c) O `?` em `{turma?}` deixa o segmento opcional, então `/boas-vindas-turma` fu
 ## A04: Status e redirecionamentos
 
 ### Saídas
+
+**curl.exe -i http://127.0.0.1:8000/admin**
 ```
-(cole aqui a saída do curl.exe -i)
+HTTP/1.1 403 Forbidden
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:58:18 GMT
+Content-Type: text/html; charset=utf-8
+
+Área restrita
+```
+
+**curl.exe -i http://127.0.0.1:8000/em-breve**
+```
+HTTP/1.1 503 Service Unavailable
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:58:18 GMT
+Content-Type: text/html; charset=utf-8
+
+Página em construção
+```
+
+**curl.exe -i http://127.0.0.1:8000/loja**
+```
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:58:18 GMT
+Location: /feira
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+```
+Location destacada: `Location: /feira`
+
+**curl.exe -i http://127.0.0.1:8000/produtos-antigos**
+```
+HTTP/1.1 301 Moved Permanently
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Date: Thu, 26 Nov 2026 01:58:18 GMT
+Location: /produtos
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+```
+Location destacada: `Location: /produtos`
+
+**curl.exe -i -L http://127.0.0.1:8000/loja**
+```
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:58:18 GMT
+Location: /feira
+Content-Type: text/html; charset=utf-8
+
+
+
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 26 Nov 2026 01:58:18 GMT
+
+<!doctype html>
 ```
 
 ### Caminho da requisição
-_(ex.: GET /cartao -> rota (web.php) -> closure -> HTML 200)_
+GET /loja -> rota (web.php) com Route::redirect -> 302 com Location: /feira -> navegador faz nova requisição para /feira -> 200
 
 ### Respostas
-a) _(responda aqui)_
-b) _(responda aqui)_
-c) _(responda aqui)_
-d) _(responda aqui)_
+a) /admin responde 403 Forbidden, /em-breve responde 503 Service Unavailable, /loja responde 302 Found e /produtos-antigos responde 301 Moved Permanently. Nos dois redirecionamentos, a linha que manda o navegador para outro endereço é a `Location`.
+
+b) No navegador, /admin mostra só o texto "Área restrita", parecendo uma página normal. Para provar que foi erro, abriria o DevTools (F12), na aba Network (Rede), recarregaria a página e mostraria a coluna Status com 403 na linha de /admin.
+
+c) O navegador fez duas requisições. A primeira foi para /loja, que devolveu 302 com `Location: /feira`, e a segunda foi para /feira, que devolveu 200. O `curl.exe -i` mostrou só uma porque não segue redirecionamentos por padrão. O `-L` faz o curl seguir o Location, por isso aparecem as duas.
+
+d) Use 301 quando o endereço mudou para sempre, como /produtos-antigos indo para /produtos na Feira Digital: o navegador e os buscadores guardam o novo endereço. Use 302 quando o desvio é temporário, como /loja indo para /feira durante a promoção de fim de ano: o navegador não guarda, e a loja pode voltar depois.
 
 ## A05: O cardápio da feira
 
