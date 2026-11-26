@@ -33,6 +33,28 @@ Route::get('/cartao', function () {
     return '<h2>Davi Maciel</h2><p>4º semestre de ADS</p><ul><li>Programação</li><li>Música</li><li>Jogos</li></ul>';
 });
 
+Route::get('/perfil-json', function () {
+    return [
+        'nome' => 'Davi Maciel',
+        'semestre' => 4,
+        'media' => 8.5,
+        'bolsista' => false,
+        'disciplinas' => ['Programação Web I', 'Banco de Dados', 'Engenharia de Software'],
+        'endereco' => ['cidade' => 'Boa Viagem', 'uf' => 'CE'],
+    ];
+});
+
+Route::get('/perfil-criado', function () {
+    return response()->json([
+        'nome' => 'Davi Maciel',
+        'semestre' => 4,
+        'media' => 8.5,
+        'bolsista' => false,
+        'disciplinas' => ['Programação Web I', 'Banco de Dados', 'Engenharia de Software'],
+        'endereco' => ['cidade' => 'Boa Viagem', 'uf' => 'CE'],
+    ], 201);
+});
+
 Route::fallback(function () {
     return response()->view('erro404', [], 404);
 });
