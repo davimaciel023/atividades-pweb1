@@ -382,17 +382,68 @@ c) O Blade juntou três arquivos: `cardapio.blade.php` (o conteúdo da página, 
 ## A06: Menu completo e rotas com nome
 
 ### Saídas
+
+**php artisan route:list --except-vendor**
 ```
-(cole aqui a saída do curl.exe -i)
+ GET|HEAD / .. home › routes/web.php:6
+ GET|HEAD admin .. routes/web.php:76
+ GET|HEAD boas-vindas-turma/{turma?} .. routes/web.php:72
+ GET|HEAD cardapio-do-dia .. cardapio › routes/web.php:88
+ GET|HEAD cartao .. routes/web.php:32
+ GET|HEAD contato .. contato › routes/web.php:14
+ GET|HEAD em-breve .. routes/web.php:80
+ GET|HEAD feira .. feira › routes/web.php:18
+ GET|HEAD idade/{ano} .. routes/web.php:66
+ ANY loja .. Illuminate\Routing › RedirectController
+ GET|HEAD meu-nome .. routes/web.php:28
+ GET|HEAD perfil-criado .. routes/web.php:47
+ GET|HEAD perfil-json .. routes/web.php:36
+ GET|HEAD produtos .. produtos.index › ProdutoController@index
+ ANY produtos-antigos .. Illuminate\Routing › RedirectController
+ GET|HEAD produtos/{id} .. produtos.show › ProdutoController@show
+ GET|HEAD quem-somos .. sobre › routes/web.php:10
+ GET|HEAD tabuada/{numero} .. routes/web.php:58
+ GET|HEAD {fallbackPlaceholder} .. routes/web.php:99
+
+ Showing [19] routes
 ```
+
+**curl.exe -i http://127.0.0.1:8000/** (com `route('sobree')` no menu)
+```
+HTTP/1.1 500 Internal Server Error
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Content-Type: text/html; charset=utf-8
+<!doctype html> ... <title>Laravel</title> ...
+```
+
+**curl.exe -i http://127.0.0.1:8000/produtos** (com `route('sobree')` no menu)
+```
+HTTP/1.1 500 Internal Server Error
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Content-Type: text/html; charset=utf-8
+```
+
+Mensagem no `storage/logs/laravel.log`:
+```
+Symfony\Component\Routing\Exception\RouteNotFoundException: Route [sobree] not defined.
+```
+(a Ignition mostra o mesmo texto dentro de uma ViewException, com o caminho `partials/menu.blade.php`)
 
 ### Caminho da requisição
-_(ex.: GET /cartao -> rota (web.php) -> closure -> HTML 200)_
+GET / -> rota (web.php) -> view home -> layouts/app -> @include partials/menu -> route('sobree') -> RouteNotFoundException -> 500
 
 ### Respostas
-a) _(responda aqui)_
-b) _(responda aqui)_
-c) _(responda aqui)_
+a) Pelo route:list, as rotas com controller são `produtos.index` (ProdutoController@index) e `produtos.show` (ProdutoController@show). As redirecionadoras `loja` e `produtos-antigos` aparecem como `Illuminate\Routing › RedirectController`, e o resto aparece com `routes/web.php:linha`, ou seja, closure. Nesta versão do Laravel a coluna Action não escreve a palavra "Closure": ela mostra o arquivo e a linha. Por isso sei que é closure quando a coluna aponta para o web.php, e controller quando aparece `Classe@método`.
+
+b) Porque o link é montado pelo nome da rota, não pelo endereço. Quando eu troquei `/sobre` por `/quem-somos` no web.php, o `route('sobre')` do menu passou a gerar `/quem-somos` sozinho. Nenhuma view tem o endereço escrito à mão.
+
+c) A mensagem é `Route [sobree] not defined.` (Symfony\Component\Routing\Exception\RouteNotFoundException, embrulhada numa ViewException). O erro aparece em todas as páginas porque o menu está no layout `app`, e todas as views estendem esse layout. Quando o Blade monta o layout, ele inclui o menu e tenta gerar o link `sobree`, então a página quebra antes de terminar, mesmo que o conteúdo da página esteja certo. Por isso `/produtos` também deu 500, e a página Sobre nem foi acessada. Corrigi trocando de volta para `route('sobre')`.
 
 ## A07: Do closure ao controller
 
