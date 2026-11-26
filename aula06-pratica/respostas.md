@@ -448,18 +448,75 @@ c) A mensagem é `Route [sobree] not defined.` (Symfony\Component\Routing\Except
 ## A07: Do closure ao controller
 
 ### Saídas
+
+**Antes (closure em routes/web.php, copiado da A05)**
+```php
+Route::get('/cardapio-do-dia', function () {
+    $pratos = [
+        ['nome' => 'Baião de dois', 'preco' => 18.0],
+        ['nome' => 'Tapioca de queijo', 'preco' => 8.5],
+        ['nome' => 'Cuscuz com ovo', 'preco' => 7.0],
+        ['nome' => '<b>Panelada</b>', 'preco' => 22.0],
+    ];
+
+    return view('cardapio', ['pratos' => $pratos]);
+})->name('cardapio');
 ```
-(cole aqui a saída do curl.exe -i)
+
+**Depois (web.php)**
+```php
+use App\Http\Controllers\CardapioController;
+...
+Route::get('/cardapio-do-dia', [CardapioController::class, 'index'])->name('cardapio');
 ```
+
+**curl.exe -i http://127.0.0.1:8000/cardapio-do-dia (antes)**
+```
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+...
+    <main>    <h1>Cardápio</h1>
+    <p>Pratos hoje: 4</p>
+                    <li>Baião de dois - R$ 18,00</li>
+                    <li>Tapioca de queijo - R$ 8,50</li>
+                    <li>Cuscuz com ovo - R$ 7,00</li>
+                    <li>&lt;b&gt;Panelada&lt;/b&gt; - R$ 22,00</li>
+```
+
+**curl.exe -i http://127.0.0.1:8000/cardapio-do-dia (depois)**
+```
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+...
+    <main>    <h1>Cardápio</h1>
+    <p>Pratos hoje: 4</p>
+                    <li>Baião de dois - R$ 18,00</li>
+                    <li>Tapioca de queijo - R$ 8,50</li>
+                    <li>Cuscuz com ovo - R$ 7,00</li>
+                    <li>&lt;b&gt;Panelada&lt;/b&gt; - R$ 22,00</li>
+```
+
+Comparação com `diff` dos dois arquivos completos (sem as linhas Date e Set-Cookie, que mudam a cada requisição): nenhuma diferença, as respostas são idênticas.
 
 ### Caminho da requisição
-_(ex.: GET /cartao -> rota (web.php) -> closure -> HTML 200)_
+GET /cardapio-do-dia -> rota (web.php) -> CardapioController@index -> view cardapio (estende layouts.app) -> HTML 200
 
 ### Respostas
-a) _(responda aqui)_
-b) _(responda aqui)_
-c) _(responda aqui)_
-d) _(responda aqui)_
+a) O closure saiu do web.php. A rota agora só diz qual controller e qual método atender: `[CardapioController::class, 'index']`. O array de pratos foi para o método `private function pratos()` do `app/Http/Controllers/CardapioController.php`, e a chamada `view('cardapio', ...)` foi para o método `index()`. O `use` do controller entrou no topo do web.php. A página continua idêntica, por isso o diff deu zero.
+
+b) O caminho é: GET /cardapio-do-dia, a rota no web.php, o `CardapioController@index`, a view `cardapio` (que usa o layout `app`) e a resposta 200 em HTML. Entrou o Controller, que faz o papel de intermediário: recebe a requisição, monta os dados e escolhe a view. A View continua sendo o Blade, e o Model ainda não apareceu porque os pratos continuam fixos no código.
+
+c) Apaguei a linha `use App\Http\Controllers\CardapioController;` e acessei /cardapio-do-dia. A página deu `500 Internal Server Error`. O log mostra `ReflectionException: Class "CardapioController" does not exist`. Sem o `use`, o nome `CardapioController` fica sem o namespace `App\Http\Controllers`, então o Laravel procura uma classe global com esse nome, não acha, e não consegue criar o controller. Devolvi a linha depois do teste (o `git checkout` deixou o web.php igual ao commit).
+
+d) A vantagem é separar as responsabilidades. O web.php fica só com o mapa de endereços, e a lógica fica no controller, onde dá para crescer sem bagunçar as rotas. Se amanhã o cardápio vier do banco, eu mexo no controller e a rota continua igual. Para o usuário nada muda, mas o código fica mais fácil de testar e de manter.
 
 ## A08: Estoque e categorias
 
