@@ -658,16 +658,89 @@ c) O caminho é: GET /produtos/2/json -> rota no web.php (com `whereNumber`) -> 
 ## A10: Inscrição de produtores
 
 ### Saídas
+
+**Teste (a): enviar vazio (curl com cookie jar, GET -> POST -> GET)**
 ```
-(cole aqui a saída do curl.exe -i)
+POST /inscricao
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8000/inscricao
+
+GET /inscricao (após o redirect)
+HTTP/1.1 200 OK
+            <label>Nome: <input type="text" name="nome" value=""></label>
+             <span>The nome field is required.</span>
+            <label>Email: <input type="text" name="email" value=""></label>
+             <span>The email field is required.</span>
+            <label>Produto: <input type="text" name="produto" value=""></label>
+             <span>The produto field is required.</span>
+            <label>Quantidade: <input type="text" name="quantidade" value=""></label>
+             <span>The quantidade field is required.</span>
+            <label>Telefone: <input type="text" name="telefone" value=""></label>
+```
+
+**Teste (b): nome "Ana Souza", email válido, produto "Mel", quantidade 0, telefone 123**
+```
+POST /inscricao
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8000/inscricao
+
+GET /inscricao (após o redirect)
+HTTP/1.1 200 OK
+            <label>Nome: <input type="text" name="nome" value="Ana Souza"></label>
+            <label>Email: <input type="text" name="email" value="ana@exemplo.com"></label>
+            <label>Produto: <input type="text" name="produto" value="Mel"></label>
+            <label>Quantidade: <input type="text" name="quantidade" value="0"></label>
+             <span>The quantidade field must be at least 1.</span>
+            <label>Telefone: <input type="text" name="telefone" value="123"></label>
+             <span>The telefone field must be 11 digits.</span>
+```
+
+**Teste (c): Davi Maciel / davi@exemplo.com / Mel de abelha / 5 / 85999998888**
+```
+POST /inscricao
+HTTP/1.1 302 Found
+Location: http://127.0.0.1:8000/inscricao
+
+GET /inscricao (após o redirect)
+HTTP/1.1 200 OK
+            <p><strong>Inscrição recebida: Davi Maciel vai trazer 5 de Mel de abelha.</strong></p>
+            <label>Nome: <input type="text" name="nome" value=""></label>
+```
+
+**Teste (d): @csrf removido da view, GET e POST com cookie jar, sem _token**
+```
+GET /inscricao (sem @csrf)
+grep -c '_token' -> 0 (o formulário não tem input _token)
+
+POST /inscricao (com cookie, sem _token)
+HTTP/1.1 419 unknown status
+<title>Page Expired
+```
+Obs.: na primeira tentativa o formulário ainda trazia o `_token`, porque o Blade reaproveitou a view compilada. Rodei `php artisan view:clear` e refiz o teste. A view foi devolvida com `@csrf` depois (git checkout).
+
+**curl.exe -i -X POST http://127.0.0.1:8000/inscricao (depois de devolver o @csrf)**
+```
+HTTP/1.1 419 unknown status
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+date: Thu, 26 Nov 2026 02:03:20 GMT
+Content-Type: text/html; charset=utf-8
+```
+
+**@csrf gerado pela view (curl -s ... | grep _token)**
+```
+        <input type="hidden" name="_token" value="C1Eq9fWH3RgUmVSRUCpolTyleOXYWRp3zzjLMI0p" autocomplete="off">
 ```
 
 ### Caminho da requisição
-_(ex.: GET /cartao -> rota (web.php) -> closure -> HTML 200)_
+Teste (c): clique em Enviar -> POST /inscricao (com _token) -> InscricaoController@store valida -> passa -> redirect 302 para /inscricao -> GET /inscricao -> InscricaoController@create -> view inscricao com a mensagem da sessão -> 200. São 2 requisições depois do envio (POST e GET do redirect). Contando a GET que trouxe o formulário, são 3.
 
 ### Respostas
-a) _(responda aqui)_
-b) _(responda aqui)_
-c) _(responda aqui)_
-d) _(responda aqui)_
+a) As mensagens vieram em inglês, do jeito padrão do Laravel: "The nome field is required." etc. No teste (a) os campos ficaram vazios, porque eu não tinha digitado nada. No teste (b) os valores digitados continuaram nos campos (Ana Souza, ana@exemplo.com, Mel, 0, 123). Quem fez isso foi a diretiva `old('campo')` dentro do `value=""` de cada input. Os campos que estavam certos (nome, email, produto) não mostraram erro, mas o old() manteve o valor.
 
+b) A saída do teste (d) foi `419 Page Expired`. O `@csrf` coloca um input hidden `name="_token"` no formulário, com um token ligado à sessão. Quando o POST chega, o Laravel compara esse token com o da sessão. Na minha simulação eu tirei o `@csrf`, então o POST foi sem token e o Laravel recusou com 419. No terminal, o `curl -X POST` também não tem o token (ele não carregou a página, então não viu o formulário), por isso dá 419 mesmo com o `@csrf` na view. Obs.: fiz o teste (d) com curl e cookie jar, não com um navegador de verdade.
+
+c) Já respondi no caminho acima: o clique em Enviar gera um POST, o store() valida e redireciona com 302 para /inscricao, e o navegador faz um GET nesse endereço. A mensagem "Inscrição recebida" está na sessão, e aparece no GET, com status 200.
+
+d) O store() redireciona para não deixar o último pedido do navegador ser um POST. Esse padrão se chama Post/Redirect/Get. Se o store() devolvesse a view direto, a última requisição seria um POST, e ao apertar F5 o navegador pediria para reenviar o formulário. Isso cadastraria a inscrição de novo. Com o redirect, o F5 só repete um GET, e a inscrição não é duplicada.
