@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CardapioController;
 use App\Http\Controllers\ProdutoController;
 use Illuminate\Support\Facades\Route;
 
@@ -85,16 +86,7 @@ Route::redirect('/loja', '/feira');
 
 Route::permanentRedirect('/produtos-antigos', '/produtos');
 
-Route::get('/cardapio-do-dia', function () {
-    $pratos = [
-        ['nome' => 'Baião de dois', 'preco' => 18.0],
-        ['nome' => 'Tapioca de queijo', 'preco' => 8.5],
-        ['nome' => 'Cuscuz com ovo', 'preco' => 7.0],
-        ['nome' => '<b>Panelada</b>', 'preco' => 22.0],
-    ];
-
-    return view('cardapio', ['pratos' => $pratos]);
-})->name('cardapio');
+Route::get('/cardapio-do-dia', [CardapioController::class, 'index'])->name('cardapio');
 
 Route::fallback(function () {
     return response()->view('erro404', [], 404);
