@@ -85,6 +85,17 @@ Route::redirect('/loja', '/feira');
 
 Route::permanentRedirect('/produtos-antigos', '/produtos');
 
+Route::get('/cardapio', function () {
+    $pratos = [
+        ['nome' => 'Baião de dois', 'preco' => 18.0],
+        ['nome' => 'Tapioca de queijo', 'preco' => 8.5],
+        ['nome' => 'Cuscuz com ovo', 'preco' => 7.0],
+        ['nome' => '<b>Panelada</b>', 'preco' => 22.0],
+    ];
+
+    return view('cardapio', ['pratos' => $pratos]);
+})->name('cardapio');
+
 Route::fallback(function () {
     return response()->view('erro404', [], 404);
 });
