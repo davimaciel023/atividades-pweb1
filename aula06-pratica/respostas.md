@@ -594,17 +594,66 @@ c) A view `produtos.index` recebe um array `$produtos` e, opcionalmente, `$categ
 ## A09: Um produto em JSON
 
 ### Saídas
+
+**curl.exe -i http://127.0.0.1:8000/produtos/2/json**
 ```
-(cole aqui a saída do curl.exe -i)
+HTTP/1.1 200 OK
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Content-Type: application/json
+
+{"id":2,"nome":"Doce de leite","preco":18.5,"descricao":"Doce de leite cremoso de fazenda.","categoria":"doces","estoque":0}
+```
+
+**curl.exe -i http://127.0.0.1:8000/produtos/99/json**
+```
+HTTP/1.1 404 Not Found
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Content-Type: application/json
+
+{"erro":"Produto 99 n\u00e3o encontrado"}
+```
+
+**curl.exe -i http://127.0.0.1:8000/produtos/abc/json**
+```
+HTTP/1.1 404 Not Found
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Content-Type: text/html; charset=utf-8
+
+(corpo HTML, trechos relevantes)
+    <title>Página não encontrada - Feira Digital</title>
+    <main>    <h1>Erro 404</h1>
+    <p>A página que você procurou não existe.</p>
+```
+
+**curl.exe -i http://127.0.0.1:8000/xyz (404 do fallback, para comparar)**
+```
+HTTP/1.1 404 Not Found
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Content-Type: text/html; charset=utf-8
+
+(corpo HTML, trechos relevantes)
+    <title>Página não encontrada - Feira Digital</title>
+    <main>    <h1>Erro 404</h1>
+    <p>A página que você procurou não existe.</p>
 ```
 
 ### Caminho da requisição
-_(ex.: GET /cartao -> rota (web.php) -> closure -> HTML 200)_
+GET /produtos/2/json -> rota (web.php, whereNumber) -> ProdutoController@showJson -> response()->json(...) -> JSON 200
 
 ### Respostas
-a) _(responda aqui)_
-b) _(responda aqui)_
-c) _(responda aqui)_
+a) O produto 2 voltou com 200 e `Content-Type: application/json`, com o campo `id` na frente. O 99 deu 404 também em JSON, com `{"erro":"Produto 99 não encontrado"}` (o Laravel escreve o "ã" como \u00e3, que é o mesmo texto em JSON). O `/produtos/abc/json` deu 404 em `text/html`, porque `whereNumber` não aceita letras, então nenhuma rota casou e caiu no fallback, que devolve a view `erro404`. Ou seja: o 404 do item 3 é JSON e o de `abc` é HTML.
+
+b) Quem vai ler essa resposta é um programa (um JavaScript, um app, outro sistema), que espera JSON. Se eu usasse `abort(404)`, o programa receberia uma página HTML e não teria um campo `erro` para mostrar ou tratar. Com o JSON, o cliente lê a mensagem e decide o que fazer, sem precisar interpretar HTML.
+
+c) O caminho é: GET /produtos/2/json -> rota no web.php (com `whereNumber`) -> `ProdutoController@showJson` -> `response()->json(...)` -> JSON com 200. A view ficou de fora porque essa rota não tem HTML para montar: ela só devolve dados, e o Laravel transforma o array em JSON direto.
 
 ## A10: Inscrição de produtores
 
