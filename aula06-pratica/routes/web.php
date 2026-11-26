@@ -25,6 +25,14 @@ Route::get('/produtos/{id}', [ProdutoController::class, 'show'])
     ->whereNumber('id')
     ->name('produtos.show');
 
+Route::get('/meu-nome', function () {
+    return 'Meu nome é Davi Maciel e estudo ADS no IFCE.';
+});
+
+Route::get('/cartao', function () {
+    return '<h2>Davi Maciel</h2><p>4º semestre de ADS</p><ul><li>Programação</li><li>Música</li><li>Jogos</li></ul>';
+});
+
 Route::fallback(function () {
     return response()->view('erro404', [], 404);
 });
