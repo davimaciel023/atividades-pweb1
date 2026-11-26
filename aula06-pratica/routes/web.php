@@ -90,6 +90,8 @@ Route::get('/cardapio-do-dia', [CardapioController::class, 'index'])->name('card
 
 Route::get('/produtos/categoria/{categoria}', [ProdutoController::class, 'categoria'])->whereAlpha('categoria')->name('produtos.categoria');
 
+Route::get('/produtos/{id}/json', [ProdutoController::class, 'showJson'])->whereNumber('id')->name('produtos.show-json');
+
 Route::fallback(function () {
     return response()->view('erro404', [], 404);
 });
