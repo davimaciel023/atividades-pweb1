@@ -521,17 +521,75 @@ d) A vantagem é separar as responsabilidades. O web.php fica só com o mapa de 
 ## A08: Estoque e categorias
 
 ### Saídas
+
+**curl.exe -i http://127.0.0.1:8000/produtos**
 ```
-(cole aqui a saída do curl.exe -i)
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+...
+    <main>            <h1>Produtos</h1>
+                <a href="http://127.0.0.1:8000/produtos/1">Queijo coalho</a>
+                                    - Estoque: 12
+                <a href="http://127.0.0.1:8000/produtos/2">Doce de leite</a>
+                                    - Esgotado
+                <a href="http://127.0.0.1:8000/produtos/3">Mel de abelha</a>
+                                    - Estoque: 7
+                <a href="http://127.0.0.1:8000/produtos/4">Requeijão de corte</a>
+                                    - Estoque: 5
+                <a href="http://127.0.0.1:8000/produtos/5">Rapadura</a>
+                                    - Estoque: 20
 ```
+
+**curl.exe -i http://127.0.0.1:8000/produtos/categoria/doces**
+```
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+...
+    <main>            <h1>Produtos: doces</h1>
+                <a href="http://127.0.0.1:8000/produtos/2">Doce de leite</a>
+                                    - Esgotado
+                <a href="http://127.0.0.1:8000/produtos/5">Rapadura</a>
+                                    - Estoque: 20
+```
+
+**curl.exe -i http://127.0.0.1:8000/produtos/categoria/frutas**
+```
+HTTP/1.1 404 Not Found
+Content-Type: text/html; charset=utf-8
+...
+        <title>Not Found</title>
+...
+                    <h1 class="px-4 text-lg text-black border-r border-gray-400">
+                        404                    </h1>
+                    <div class="ml-4 text-lg text-black">
+                        Not Found                    </div>
+```
+
+**curl.exe -i http://127.0.0.1:8000/produtos/categoria/123**
+```
+HTTP/1.1 404 Not Found
+Content-Type: text/html; charset=utf-8
+...
+    <title>Página não encontrada - Feira Digital</title>
+    <a href="http://127.0.0.1:8000/produtos">Produtos</a>
+    ...
+    <main>    <h1>Erro 404</h1>
+    <p>A página que você procurou não existe.</p>
+```
+
+Diferença dos corpos: o de `frutas` é a página padrão do Laravel ("Not Found", sem menu e sem o layout do site). O de `123` é a view `erro404`, com o menu e o layout da Feira Digital.
 
 ### Caminho da requisição
-_(ex.: GET /cartao -> rota (web.php) -> closure -> HTML 200)_
+GET /produtos/categoria/frutas -> rota (web.php) -> ProdutoController@categoria -> array_filter não acha nada -> abort(404) -> página padrão "Not Found"
+
+GET /produtos/categoria/123 -> nenhuma rota de categoria casa (whereAlpha não aceita número) -> Route::fallback -> view erro404 com status 404
 
 ### Respostas
-a) _(responda aqui)_
-b) _(responda aqui)_
-c) _(responda aqui)_
+a) Em `frutas` quem deu o 404 foi o `abort(404)` dentro do método `categoria()`, porque o filtro não achou nenhum produto dessa categoria. Apareceu a página padrão do Laravel. Em `123` quem deu o 404 foi o `Route::fallback`, porque a rota com `whereAlpha` não bate com números e nenhuma outra rota serve. Apareceu a minha view `erro404`, com o menu do site.
+
+b) O `array_filter` mantém as chaves originais, então sobram os índices 2 e 5 no resultado. Isso é bom porque a lista usa `route('produtos.show', $id)` com o `$id` do array. Como o link continua apontando para `/produtos/2` e `/produtos/5`, ele abre o produto certo. Se eu usasse `array_values`, o "Doce de leite" viraria o índice 0 e o link quebraria.
+
+c) A view `produtos.index` recebe um array `$produtos` e, opcionalmente, `$categoria`. O `index()` passa só `$produtos`, e o `categoria()` passa `$produtos` filtrado mais `$categoria`. A view não sabe de onde vieram os dados. O `@isset ($categoria)` decide só o título, então a mesma view serve para as duas rotas sem repetir o HTML.
 
 ## A09: Um produto em JSON
 
