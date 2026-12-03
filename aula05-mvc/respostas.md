@@ -941,3 +941,246 @@ Ele lança uma `HttpException` com código 404, e o Laravel transforma isso na p
 6. O controller chama `view('quartos.show', ...)`, e o Blade compila a view e preenche o layout.
 7. O Laravel devolve a resposta HTML com status 200.
 
+## Atividade 09: Formulário de cadastro
+
+### O que fiz
+- Criei `quartos/create.blade.php`, com o formulário (número, diária, tipo, vista para a serra e hidromassagem), a diretiva `@csrf`, `old()` para manter os valores e `@error` para mostrar as mensagens.
+- No `QuartoController@store` valido com `$request->validate([...])`: número inteiro maior que zero, diária numérica com mínimo de 0,01 e tipo que precisa ser `simples`, `duplo` ou `suite`. Também recuso número de quarto repetido.
+- Guardo na sessão só dados simples (tipo, número, diária e o extra), com `session()->push('cadastrados', ...)`. Quando a lista é lida, `CatalogoQuartos::criar()` refaz os objetos.
+- Depois do cadastro, redireciono para `/quartos` com a mensagem "Cadastro realizado!" (`->with('sucesso', ...)`).
+
+Por que não guardei o objeto direto na sessão: em `config/session.php` o Laravel 13 tem `'serialization' => 'json'`. Assim, o objeto volta como array na requisição seguinte, e a lista quebrou com "Call to a member function getNumero() on array". A alternativa seria `'serialization' => 'php'`, mas o próprio arquivo de config avisa que isso pode abrir ataques de "gadget chain" se o `APP_KEY` vazar. Por isso preferi guardar dados simples e refazer os objetos.
+
+### Saídas
+
+Começo com uma sessão nova: apago o cookie `cookies.txt` e pego o token do formulário. O cookie guarda a sessão, e o `_token` vai no envio.
+
+```bash
+rm -f cookies.txt
+curl -s -c cookies.txt -b cookies.txt http://127.0.0.1:8000/quartos/create | grep _token
+```
+```text
+        <input type="hidden" name="_token" value="m7V1ySTtXzbEY3x8fjRvbdmxVcar8bn0rGSrjP6d" autocomplete="off">        <p>
+```
+
+Envio com os campos vazios (a). O servidor responde 302 para o formulário, e na página aparecem as mensagens de erro:
+
+```bash
+TOKEN=$(curl -s -c cookies.txt -b cookies.txt http://127.0.0.1:8000/quartos/create | grep -oP 'name="_token" value="\K[^"]+')
+curl -s -i -c cookies.txt -b cookies.txt -X POST http://127.0.0.1:8000/quartos --data-urlencode "_token=$TOKEN" --data-urlencode "numero=" --data-urlencode "diaria=" --data-urlencode "tipo=" | grep -v "^Set-Cookie"
+```
+```text
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 03 Dec 2026 00:02:55 GMT
+Location: http://127.0.0.1:8000/quartos/create
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="refresh" content="0;url='http://127.0.0.1:8000/quartos/create'" />
+
+        <title>Redirecting to http://127.0.0.1:8000/quartos/create</title>
+    </head>
+    <body>
+        Redirecting to <a href="http://127.0.0.1:8000/quartos/create">http://127.0.0.1:8000/quartos/create</a>.
+    </body>
+</html>
+```
+
+```bash
+curl -s -b cookies.txt -c cookies.txt http://127.0.0.1:8000/quartos/create | grep -E "class=\"erro\""
+```
+```text
+             <span class="erro">The numero field is required.</span>         </p>
+             <span class="erro">The diaria field is required.</span>         </p>
+             <span class="erro">The tipo field is required.</span>         </p>
+```
+
+![Formulário](prints/a09-formulario.png)
+
+Envio com a diária `abc` (numero=5, tipo=simples) (b). O erro aparece só no campo da diária:
+
+```bash
+TOKEN=$(curl -s -c cookies.txt -b cookies.txt http://127.0.0.1:8000/quartos/create | grep -oP 'name="_token" value="\K[^"]+')
+curl -s -i -c cookies.txt -b cookies.txt -X POST http://127.0.0.1:8000/quartos --data-urlencode "_token=$TOKEN" --data-urlencode "numero=5" --data-urlencode "diaria=abc" --data-urlencode "tipo=simples" | grep -v "^Set-Cookie"
+```
+```text
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 03 Dec 2026 00:02:55 GMT
+Location: http://127.0.0.1:8000/quartos/create
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="refresh" content="0;url='http://127.0.0.1:8000/quartos/create'" />
+
+        <title>Redirecting to http://127.0.0.1:8000/quartos/create</title>
+    </head>
+    <body>
+        Redirecting to <a href="http://127.0.0.1:8000/quartos/create">http://127.0.0.1:8000/quartos/create</a>.
+    </body>
+</html>
+```
+
+```bash
+curl -s -b cookies.txt -c cookies.txt http://127.0.0.1:8000/quartos/create | grep -E "class=\"erro\""
+```
+```text
+             <span class="erro">The diaria field must be a number.</span>         </p>
+```
+
+![Formulário com a diária `abc` e a mensagem de erro](prints/a09-preco-abc.png)
+
+Os valores digitados voltam para o formulário (`old()`):
+
+```bash
+TOKEN=$(curl -s -c cookies.txt -b cookies.txt http://127.0.0.1:8000/quartos/create | grep -oP 'name="_token" value="\K[^"]+')
+curl -s -o /dev/null -w "%{http_code}\n" -c cookies.txt -b cookies.txt -X POST http://127.0.0.1:8000/quartos --data-urlencode "_token=$TOKEN" --data-urlencode "numero=5" --data-urlencode "diaria=abc" --data-urlencode "tipo=simples"
+```
+```text
+302
+```
+
+```bash
+curl -s -b cookies.txt -c cookies.txt http://127.0.0.1:8000/quartos/create | grep -E "name=\"(numero|diaria)\"|selected"
+```
+```text
+                <input type="number" name="numero" value="5" min="1">
+                <input type="number" name="diaria" value="abc" step="0.01" min="0.01">
+                    <option value="simples" selected>Simples</option>
+```
+
+![Erros de validação](prints/a09-erros-validacao.png)
+
+Envio válido (c): numero=5, diaria=180.50, tipo=duplo, com vista para a serra. Redireciona para `/quartos`, e a lista mostra a mensagem e o quarto novo:
+
+```bash
+TOKEN=$(curl -s -c cookies.txt -b cookies.txt http://127.0.0.1:8000/quartos/create | grep -oP 'name="_token" value="\K[^"]+')
+curl -s -i -c cookies.txt -b cookies.txt -X POST http://127.0.0.1:8000/quartos --data-urlencode "_token=$TOKEN" --data-urlencode "numero=5" --data-urlencode "diaria=180.50" --data-urlencode "tipo=duplo" --data-urlencode "vista_para_serra=1" | grep -v "^Set-Cookie"
+```
+```text
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 03 Dec 2026 00:02:55 GMT
+Location: http://127.0.0.1:8000/quartos
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="refresh" content="0;url='http://127.0.0.1:8000/quartos'" />
+
+        <title>Redirecting to http://127.0.0.1:8000/quartos</title>
+    </head>
+    <body>
+        Redirecting to <a href="http://127.0.0.1:8000/quartos">http://127.0.0.1:8000/quartos</a>.
+    </body>
+</html>
+```
+
+```bash
+curl -s -b cookies.txt -c cookies.txt http://127.0.0.1:8000/quartos | grep -E "alerta-sucesso|<td>5 \(|Quarto duplo 5|R[$] 210"
+```
+```text
+                    <p class="alerta-sucesso">Cadastro realizado!</p>
+                    <td>5 (Duplo)</td>
+                    <td>Quarto duplo 5: cama de casal, com vista para a serra</td>
+                        R$ 210,50
+```
+
+![Sucesso](prints/a09-sucesso.png)
+
+Formulário sem a diretiva `@csrf`. Depois dessa captura coloquei o `@csrf` de volta e confirmei que ele aparece uma vez no arquivo. Antes de medir, limpei o cache de views e esperei o `artisan serve` recarregar o arquivo, porque ele demorava alguns segundos para servir a versão nova:
+
+**curl -s -b jar -c jar http://127.0.0.1:8000/quartos/create | grep -n -i -E '_token|<form|csrf'**
+
+```text
+25:    <form method="POST" action="http://127.0.0.1:8000/quartos">
+```
+
+Sem o `_token` no HTML, o envio foi recusado:
+
+**curl -i -b jar -c jar -X POST http://127.0.0.1:8000/quartos --data-urlencode tipo=simples --data-urlencode numero=10 --data-urlencode diaria=150**
+
+```text
+HTTP/1.1 419 unknown status
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+date: Wed, 02 Dec 2026 23:57:34 GMT
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <title>Page Expired</title>
+...
+```
+
+Sem o `@csrf` o formulário deixa de ter o campo escondido `_token`, então o POST chega sem token. O middleware de CSRF do Laravel (`PreventRequestForgery`) recusou a requisição do curl com 419 Page Expired. Coloquei o `@csrf` de volta e o campo `_token` voltou ao formulário.
+
+![Cadastro sem `@csrf` feito no navegador, com a mensagem "Cadastro realizado!"](prints/a09-sem-csrf-navegador.png)
+
+Mas no navegador o cadastro passou mesmo sem o `@csrf`. Fiz isso numa cópia do projeto, com a diretiva removida, preenchendo número 101, diária 250,50 e tipo duplo. O formulário não tinha `_token`, e a página voltou para a lista com "Cadastro realizado!". Isso acontece porque, no Laravel 13, o middleware `PreventRequestForgery` não depende só do token: antes de checar o token, o método `hasValidOrigin()` lê o cabeçalho `Sec-Fetch-Site`, e se ele for `same-origin` a requisição passa. O navegador manda esse cabeçalho sozinho nos envios de formulário do mesmo site. O curl não manda, por isso continua dando 419. O `same-site` só passaria se `allowSameSite` estivesse ligado, e por padrão ele está desligado.
+
+Para confirmar, testei com curl, adicionando o cabeçalho na mão:
+
+**curl -s -i -X POST http://127.0.0.1:8000/mensagem | head -1**
+
+```text
+HTTP/1.1 419 unknown status
+```
+
+**curl -s -i -X POST http://127.0.0.1:8000/mensagem -H "Sec-Fetch-Site: same-origin" | head -12** (sem as linhas `Set-Cookie`)
+
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 03 Dec 2026 00:05:06 GMT
+
+Mensagem recebida
+```
+
+**curl -s -i -X POST http://127.0.0.1:8000/mensagem -H "Sec-Fetch-Site: cross-site" | head -1**
+
+```text
+HTTP/1.1 419 unknown status
+```
+
+Ou seja, a proteção continua bloqueando formulários vindos de outro site (`cross-site`), que é justamente o ataque que o CSRF quer evitar. Mesmo assim, eu manteria o `@csrf`: ele funciona em qualquer navegador e também em requisições que não mandam `Sec-Fetch-Site` (navegadores mais antigos, o curl, outros clientes).
+
+### Perguntas
+
+**1. Por que os campos continuam preenchidos depois do erro?**
+Quando a validação falha, o `validate()` redireciona de volta e guarda os dados enviados na sessão (é o "withInput" automático). Na view, `old('numero')` lê esse valor de volta. No envio com diária `abc`, o campo `numero` voltou com `value="5"`, o tipo `simples` continuou selecionado (`selected`) e a diária voltou com `value="abc"` (saída do `grep` acima).
+
+**2. Por que o store redireciona em vez de mostrar a página direto?**
+É o padrão Post/Redirect/Get. Depois do POST, o servidor responde com um redirecionamento (`302 Found`, com `Location: http://127.0.0.1:8000/quartos`) e o navegador faz um GET. Se eu apertasse F5 depois do cadastro, o navegador repetiria o GET, e não o POST. Se a resposta do POST fosse a própria página, o F5 pediria para reenviar o formulário e o cadastro poderia ser duplicado.
+
+**3. Por que os cadastros somem quando a sessão acaba?**
+Porque quartos e reservas estão guardados só na sessão, e não em um banco de dados. A sessão tem prazo: o cookie `laravel-session` tem `Max-Age=7200`, ou seja, expira em 2 horas. Quando a sessão acaba, os dados guardados nela deixam de existir. Para guardar isso de forma permanente, a próxima aula vai usar banco de dados com Eloquent.
+
