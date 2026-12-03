@@ -80,3 +80,134 @@ Os dois vêm com `Content-Type: text/html; charset=utf-8`. Eu não defini esse c
 - **Name**: o nome da rota (`inicio`, `sobre`, `contato`), usado no `route()` para gerar links.
 - **Action**: o que roda quando a rota é chamada. Para closures aparece o arquivo e a linha (`routes/web.php:9`). Para controllers aparece `Controller@método`, como vou mostrar na atividade 07.
 
+## Atividade 02: Parâmetros na URL
+
+### O que fiz
+- Criei a rota `/quartos/{id}` com `->whereNumber('id')`, para aceitar só números no `id`.
+- Criei a rota `/saudacao/{nome?}`, com o parâmetro opcional. Na versão final a função tem `string $nome = 'visitante'`.
+- Testei com e sem o nome, e depois tirei o `= 'visitante'` de propósito para ver o erro.
+
+### Saídas
+
+**curl -i http://127.0.0.1:8000/quartos/7**
+
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:04:28 GMT
+
+Detalhes do quarto número 7
+```
+
+**curl -s -i http://127.0.0.1:8000/quartos/abc | head -20**
+
+```text
+HTTP/1.1 404 Not Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+date: Wed, 02 Dec 2026 19:04:28 GMT
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <title>Not Found</title>
+
+        <style>
+            /*! normalize.css v8.0.1 | MIT License | github.com/necolas/normalize.css */html{line-height:1.15;-webkit-text-size-adjust:100%}body{margin:0}a{background-color:transparent}code{font-family:monospace,monospace;font-size:1em}[hidden]{display:none}html{font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,Noto Sans,sans-serif,Apple Color Emoji,Segoe  ...
+        </style>
+```
+
+**curl -s http://127.0.0.1:8000/quartos/abc | grep -i '<title>'**
+
+```text
+        <title>Not Found</title>
+```
+
+Com o valor padrão `= 'visitante'` na função:
+
+**curl -i http://127.0.0.1:8000/saudacao**
+
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:04:28 GMT
+
+Olá, visitante!
+```
+
+**curl -i http://127.0.0.1:8000/saudacao/Ana**
+
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:04:28 GMT
+
+Olá, Ana!
+```
+
+Depois tirei o `= 'visitante'` da função e fiz a requisição sem nome:
+
+**curl -s -i http://127.0.0.1:8000/saudacao | head -20**
+
+```text
+HTTP/1.1 500 Internal Server Error
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+date: Wed, 02 Dec 2026 19:04:32 GMT
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+
+    <title>Laravel</title>
+
+    <link
+        rel="icon" type="image/svg+xml"
+```
+
+O log do Laravel registrou o erro (a linha foi cortada no meio; a mensagem completa diz `0 passed ... and exactly 1 expected`):
+
+**sed -n '812,816p' storage/logs/laravel.log (ultima entrada do log)**
+
+```text
+[2026-12-02 19:04:31] local.ERROR: Too few arguments to function Illuminate\Routing\RouteFileRegistrar::{closure:/tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/routes/web.php:21}(), 0 passed in /tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/vendor/laravel/framework/src/Illuminate/Routing/CallableDispatc ...
+[stacktrace]
+#0 /tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/vendor/laravel/framework/src/Illuminate/Routing/CallableDispatcher.php(39): Illuminate\\Routing\\RouteFileRegistrar->{closure:/tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/routes/web.php:21}()
+#1 /tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/vendor/laravel/framework/src/Illuminate/Routing/Route.php(254): Illuminate\\Routing\\CallableDispatcher->dispatch()
+#2 /tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/vendor/laravel/framework/src/Illuminate/Routing/Route.php(219): Illuminate\\Routing\\Route->runCallable()
+```
+
+### Perguntas
+
+**1. Por que /quartos/abc dá 404?**
+Porque a rota tem `->whereNumber('id')`. O `abc` não é número, então nenhuma rota combina com a URL. Sem rota para o caminho, o Laravel responde 404. Nessa hora ainda não existia o fallback da atividade 03, por isso a página era a 404 padrão do Laravel (o título `Not Found` aparece na saída).
+
+**2. O que o `?` faz em `{nome?}`?**
+Ele torna o parâmetro opcional. Assim a URL `/saudacao` (sem nome) também é aceita. Sem o `?`, a rota só existe quando o segmento vem preenchido.
+
+**3. O que aconteceu sem o `= 'visitante'`?**
+O Laravel respondeu `500 Internal Server Error`. O `?` deixou a URL sem nome, mas a função ainda exige um argumento. Como nenhum valor chegou e a função não tinha um valor padrão, o PHP lançou um `ArgumentCountError`: "Too few arguments ... 0 passed ... and exactly 1 expected". Com o `= 'visitante'`, o PHP usa o valor padrão quando nada chega.
+
