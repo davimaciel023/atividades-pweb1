@@ -211,3 +211,96 @@ Ele torna o parâmetro opcional. Assim a URL `/saudacao` (sem nome) também é a
 **3. O que aconteceu sem o `= 'visitante'`?**
 O Laravel respondeu `500 Internal Server Error`. O `?` deixou a URL sem nome, mas a função ainda exige um argumento. Como nenhum valor chegou e a função não tinha um valor padrão, o PHP lançou um `ArgumentCountError`: "Too few arguments ... 0 passed ... and exactly 1 expected". Com o `= 'visitante'`, o PHP usa o valor padrão quando nada chega.
 
+## Atividade 03: Redirecionamento e nomes de rota
+
+### O que fiz
+- Criei `Route::redirect('/inicio', '/')`, que manda `/inicio` para `/`.
+- Troquei a URI de `/sobre` para `/quem-somos`, mantendo o mesmo nome `sobre`.
+- Criei um `Route::fallback`, que responde 404 com a mensagem "Essa página não existe no sistema da Pousada." para qualquer endereço que não case com nenhuma rota.
+
+### Saídas
+
+**curl -i http://127.0.0.1:8000/inicio**
+
+```text
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:04:38 GMT
+Location: /
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="refresh" content="0;url='/'" />
+
+        <title>Redirecting to /</title>
+    </head>
+    <body>
+        Redirecting to <a href="/">/</a>.
+    </body>
+</html>
+```
+
+**curl -i http://127.0.0.1:8000/qualquer-coisa**
+
+```text
+HTTP/1.1 404 Not Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:04:38 GMT
+Content-Type: text/html; charset=utf-8
+
+Essa página não existe no sistema da Pousada.
+```
+
+**curl -s http://127.0.0.1:8000/contato | grep -i href**
+
+```text
+    <p><a href="http://127.0.0.1:8000/quem-somos">Sobre o sistema</a></p>
+```
+
+**curl -i http://127.0.0.1:8000/quem-somos**
+
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:04:41 GMT
+
+Sistema da Pousada Serra Verde
+```
+
+Com a URI antiga, `/sobre` agora cai no fallback:
+
+**curl -i http://127.0.0.1:8000/sobre**
+
+```text
+HTTP/1.1 404 Not Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:04:41 GMT
+Content-Type: text/html; charset=utf-8
+
+Essa página não existe no sistema da Pousada.
+```
+
+### Perguntas
+
+**1. Qual o status de /inicio e o que diz o cabeçalho Location?**
+O status é `302 Found`, que é um redirecionamento. O cabeçalho `Location: /` diz ao navegador para onde ele deve ir, e o corpo da resposta traz um `meta refresh` como alternativa. Esse é o caso de redirecionamento dos códigos de status e cabeçalhos HTTP que vimos na Aula 01: a resposta não tem a página, só o endereço novo.
+
+**2. Por que o link de Contato continuou funcionando depois que mudei a URL?**
+Porque o link não foi escrito à mão. Na view de contato ele é gerado com `route('sobre')`, e o `route()` monta a URL a partir do **nome** da rota, não da URI. Quando troquei a URI para `/quem-somos`, o link gerado passou a apontar para o novo endereço, sem eu precisar mexer no `href`. A saída do `grep` acima mostra isso.
+
