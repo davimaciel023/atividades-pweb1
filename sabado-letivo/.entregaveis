@@ -1,0 +1,13 @@
+README.md
+respostas.md
+prompts.md
+routes/web.php
+app/Domain/Pousada/Quarto.php
+app/Http/Controllers/QuartoController.php
+resources/views/layouts/app.blade.php
+resources/views/partials/menu.blade.php
+resources/views/inicio.blade.php
+resources/views/nao-encontrada.blade.php
+resources/views/quartos/index.blade.php
+resources/views/quartos/show.blade.php
+resources/views/quartos/create.blade.php
