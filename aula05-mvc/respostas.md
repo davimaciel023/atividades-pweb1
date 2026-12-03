@@ -756,3 +756,188 @@ Por causa do autoload PSR-4 declarado no `composer.json`: `"App\\": "app/"`. Iss
 **3. O que aconteceu com o método `sobr`?**
 A rota `/sobre` continuou existindo, então o Laravel tentou chamar `PaginaController::sobr()`, que não existe. O resultado foi `500 Internal Server Error`, com o erro "Call to undefined method App\Http\Controllers\PaginaController::sobr()". Não foi 404 porque a rota casou. O erro só apareceu depois, quando o Laravel tentou executar o método.
 
+## Atividade 08: Detalhes do quarto e a pasta Domain
+
+### O que fiz
+- Criei a pasta `app/Domain`, com o namespace `App\Domain`. Ela tem a classe abstrata `Quarto`, as filhas `QuartoSimples`, `QuartoDuplo` e `Suite`, além de `Hospede`, `Reserva`, `Pousada`, `RepositorioReservas` e o `CatalogoQuartos`, que monta os 4 quartos base. (`Pousada` e `RepositorioReservas` ainda não são usadas pelas telas.)
+- Criei o método `show()` no `QuartoController`. Se o quarto não existe, ele chama `abort(404)`.
+- Criei as views `quartos/index.blade.php` e `quartos/show.blade.php`, e a lista de quartos agora vem do `CatalogoQuartos`.
+
+### Saídas
+
+Lista com os 4 quartos base:
+
+**curl -i http://127.0.0.1:8000/quartos**
+
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 18:59:40 GMT
+
+...
+    <main>
+        
+            <h2>Quartos da pousada</h2>
+    <p><a href="http://127.0.0.1:8000/quartos/create">Cadastrar novo quarto</a></p>
+    <table>
+        <thead>
+            <tr>
+                <th>Quarto</th>
+                <th>Descrição</th>
+                <th>Diária</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+                            <tr>
+                    <td>1 (Simples)</td>
+                    <td>Quarto simples 1: uma cama de solteiro, ideal para quem viaja sozinho</td>
+                    <td>
+                        R$ 150,00
+                                            </td>
+                    <td><a href="http://127.0.0.1:8000/quartos/1">Detalhes</a></td>
+                </tr>
+                            <tr>
+                    <td>2 (Duplo)</td>
+                    <td>Quarto duplo 2: cama de casal, com vista para a serra</td>
+                    <td>
+                        R$ 250,00
+                                                    <span class="destaque-preco">Destaque</span>
+                                            </td>
+                    <td><a href="http://127.0.0.1:8000/quartos/2">Detalhes</a></td>
+                </tr>
+                            <tr>
+                    <td>3 (Suíte)</td>
+                    <td>Suíte 3: cama de casal e de solteiro, com hidromassagem, taxa de serviço de 10%</td>
+                    <td>
+                        R$ 506,00
+                                                    <span class="destaque-preco">Destaque</span>
+                                            </td>
+                    <td><a href="http://127.0.0.1:8000/quartos/3">Detalhes</a></td>
+                </tr>
+                            <tr>
+                    <td>4 (Duplo)</td>
+                    <td>Quarto duplo 4: cama de casal, sem vista</td>
+                    <td>
+                        R$ 180,00
+                                            </td>
+                    <td><a href="http://127.0.0.1:8000/quartos/4">Detalhes</a></td>
+                </tr>
+                    </tbody>
+    </table>
+    </main>
+...
+```
+
+Detalhe de um quarto existente:
+
+**curl -i http://127.0.0.1:8000/quartos/1**
+
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 18:59:40 GMT
+
+...
+    <main>
+        
+            <h2>Quarto 1</h2>
+    <ul>
+        <li>Tipo: Simples</li>
+        <li>Capacidade: 1 pessoa(s)</li>
+        <li>Diária: R$ 150,00
+                    </li>
+        <li>Quarto simples 1: uma cama de solteiro, ideal para quem viaja sozinho</li>
+    </ul>
+    <p><a href="http://127.0.0.1:8000/quartos">Voltar para a lista</a></p>
+    </main>
+...
+```
+
+Quarto que não existe:
+
+**curl -i http://127.0.0.1:8000/quartos/99**
+
+```text
+HTTP/1.1 404 Not Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+date: Wed, 02 Dec 2026 18:59:40 GMT
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <title>Not Found</title>
+
+        <style>
+            /*! normalize.css v8.0.1 | MIT License | github.com/necolas/normalize.css */html{line-height:1.15;-webkit-text-size-adjust:100%}body{margin:0}a{background-color:transparent}code{font-family:monospace,monospace;font-size:1em}[hidden]{display:none}html{font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,Noto Sans,sans-serif,Apple Color Emoji,Segoe  ...
+        </style>
+
+        <style>
+            body {
+                font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+            }
+        </style>
+    </head>
+    <body class="antialiased bg-white text-black">
+        <div class="relative flex items-top justify-center min-h-screen bg-white text-black sm:items-center sm:pt-0" role="main">
+            <div class="max-w-xl mx-auto sm:px-6 lg:px-8">
+                <div class="flex items-center pt-8 sm:justify-start sm:pt-0">
+                    <h1 class="px-4 text-lg text-black border-r border-gray-400">
+                        404                    </h1>
+...
+```
+
+Para ver como o `artisan` gera o `QuartoController` do zero, rodei o comando numa cópia do projeto. Na cópia apaguei o controller antes; o projeto real não foi alterado:
+
+```bash
+php artisan make:controller QuartoController
+```
+```text
+
+ INFO Controller [app/Http/Controllers/QuartoController.php] created successfully. 
+
+```
+
+
+![Detalhe do quarto](prints/a08-quarto-detalhe.png)
+
+![Quarto 404](prints/a08-quarto-404.png)
+
+### Perguntas
+
+**1. Como o polimorfismo aparece na view?**
+A view `quartos/index.blade.php` chama `calcularDiaria()`, `getTipo()` e `descrever()` em todos os quartos, sem saber a classe de cada um. Cada subclasse responde de um jeito, e a saída mostra isso:
+- `QuartoSimples` usa a diária base: R$ 150,00.
+- `QuartoDuplo` com vista para a serra soma R$ 30 (220 + 30 = R$ 250,00, quarto 2).
+- `Suite` com hidromassagem soma R$ 80 e aplica 10% de taxa de serviço: (380 + 80) × 1,1 = R$ 506,00 (suíte 3).
+- `QuartoDuplo` sem vista usa a diária base: R$ 180,00 (quarto 4).
+
+É o mesmo método chamado em objetos diferentes, com resultados diferentes. Isso é o polimorfismo que vimos na Aula 03 de OO.
+
+**2. O que o `abort(404)` faz?**
+Ele lança uma `HttpException` com código 404, e o Laravel transforma isso na página de erro 404. Em `/quartos/99` a rota casou (99 é número), mas o controller não achou o quarto e chamou `abort(404)`. Por isso a resposta foi a página 404 padrão, e não a mensagem do fallback. O fallback só responde quando nenhuma rota casa com a URL.
+
+**3. Qual o caminho de uma requisição até a resposta?**
+1. O navegador pede `/quartos/1`.
+2. O servidor entrega a requisição para `public/index.php`.
+3. O kernel HTTP do Laravel (configurado em `bootstrap/app.php`) passa a requisição pelos middlewares.
+4. O roteador procura a rota em `routes/web.php` e acha `QuartoController@show`.
+5. O controller busca o quarto pelo número, usando o `CatalogoQuartos` e as classes de `app/Domain`.
+6. O controller chama `view('quartos.show', ...)`, e o Blade compila a view e preenche o layout.
+7. O Laravel devolve a resposta HTML com status 200.
+
