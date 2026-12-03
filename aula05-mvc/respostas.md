@@ -304,3 +304,135 @@ O status é `302 Found`, que é um redirecionamento. O cabeçalho `Location: /` 
 **2. Por que o link de Contato continuou funcionando depois que mudei a URL?**
 Porque o link não foi escrito à mão. Na view de contato ele é gerado com `route('sobre')`, e o `route()` monta a URL a partir do **nome** da rota, não da URI. Quando troquei a URI para `/quem-somos`, o link gerado passou a apontar para o novo endereço, sem eu precisar mexer no `href`. A saída do `grep` acima mostra isso.
 
+## Atividade 04: Métodos HTTP e CSRF
+
+### O que fiz
+- Criei `Route::post('/mensagem', ...)`, que devolve "Mensagem recebida".
+- Para ver o 405, comentei temporariamente o `Route::fallback`. Depois devolvi o fallback ao arquivo, por isso hoje o `GET /mensagem` responde 404.
+
+### Saídas
+
+Com o fallback ativo, o GET em `/mensagem` (que só existe para POST):
+
+**curl -i http://127.0.0.1:8000/mensagem**
+
+```text
+HTTP/1.1 404 Not Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:04:48 GMT
+Content-Type: text/html; charset=utf-8
+
+Essa página não existe no sistema da Pousada.
+```
+
+O POST sem token CSRF:
+
+**curl -i -X POST http://127.0.0.1:8000/mensagem | head -20**
+
+```text
+HTTP/1.1 419 unknown status
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+date: Wed, 02 Dec 2026 19:04:48 GMT
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <title>Page Expired</title>
+
+        <style>
+            /*! normalize.css v8.0.1 | MIT License | github.com/necolas/normalize.css */html{line-height:1.15;-webkit-text-size-adjust:100%}body{margin:0}a{background-color:transparent}code{font-family:monospace,monospace;font-size:1em}[hidden]{display:none}html{font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica Neue,Arial,Noto Sans,sans-serif,Apple Color Emoji,Segoe  ...
+o{transform:rotate(1turn)}}@keyframes spin{0%{transform:rotate(0deg)}to{transform:rotate(1turn)}}@-webkit-keyframes ping{0%{transform:scale(1);opacity:1}75%,to{transform:scale(2);opacity:0}}@keyframes ping{0%{transform:scale(1);opacity:1}75%,to{transform:scale(2);opacity:0}}@-webkit-keyframes pulse{0%,to{opacity:1}50%{opacity:.5}}@keyframes pulse{0%,to{opacity:1}50%{opacity:.5}}@-webkit-keyframes  ...
+        </style>
+```
+
+**curl -s -X POST http://127.0.0.1:8000/mensagem | grep -i '<title>'**
+
+```text
+        <title>Page Expired</title>
+```
+
+Com o fallback comentado, o GET em `/mensagem` passa a responder 405:
+
+**curl -s -i http://127.0.0.1:8000/mensagem | head -20**
+
+```text
+HTTP/1.1 405 Method Not Allowed
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+allow: POST
+Cache-Control: no-cache, private
+date: Wed, 02 Dec 2026 19:04:51 GMT
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+
+    <title>Laravel</title>
+
+    <link
+        rel="icon" type="image/svg+xml"
+        href="data:image/svg+xml,%3Csvg viewBox='0 -.11376601 49.74245785 51.31690859' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m49.626 11.564a.809.809 0 0 1 .028.209v10.972a.8.8 0 0 1 -.402.694l-9.209 5.302v10.509c0 .286-.152.55-.4.694l-19.223 11.066c-.044.025-.092.041-.14.058-.018.006-.035.017-.054.022a.805.805 0 0 1 -.41 0c-.022-.006-.042-.018-.063-.026-.044-.016-.09-.03-.132-.054l-19.21 ...
+```
+
+**curl -s http://127.0.0.1:8000/mensagem | grep -i 'not supported'**
+
+```text
+            The GET method is not supported for route mensagem. Supported methods: POST.
+```
+
+Status de cada caso:
+
+**curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/sobre**
+
+```text
+200
+```
+
+**curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/inicio**
+
+```text
+302
+```
+
+**curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/quartos/abc**
+
+```text
+404
+```
+
+| Requisição | Status | O que significa |
+|---|---|---|
+| GET /sobre | 200 OK | existe uma rota GET para `/sobre`, então a página é devolvida |
+| GET /inicio | 302 Found | a rota de redirecionamento manda o navegador para `/` |
+| GET /quartos/abc | 404 Not Found | o `id` precisa ser número (`whereNumber`), então nenhuma rota combina |
+| GET /mensagem | 404 (com fallback) / 405 (sem fallback) | a rota só aceita POST; com o fallback ativo, ele responde antes do Laravel checar o verbo |
+| POST /mensagem | 419 Page Expired | o POST chegou sem um token CSRF válido, então foi recusado antes da rota |
+
+### Perguntas
+
+**1. Por que GET /mensagem deu 404 e não 405?**
+Porque o `Route::fallback` é uma rota "pega-tudo" para requisições que não casam com nenhuma rota. Com ele ativo, o GET em `/mensagem` cai no fallback, que responde 404 antes de o Laravel perceber que o caminho existe com outro verbo. Quando comentei o fallback, o Laravel passou a responder `405 Method Not Allowed`, com o cabeçalho `allow: POST` e a mensagem "The GET method is not supported for route mensagem. Supported methods: POST.".
+
+**2. Por que o POST pelo curl deu 419?**
+O 419 (Page Expired) é a proteção CSRF (Cross-Site Request Forgery) do Laravel. Requisições que mudam dados, como POST, PUT, PATCH e DELETE, precisam de um token. O meu curl não mandou o token, então o Laravel recusou a requisição antes de rodar a rota.
+
+**3. Qual a relação com o cookie XSRF-TOKEN que vimos na aula anterior (atividade 02)?**
+Na aula anterior vi os cookies `XSRF-TOKEN` e `laravel-session`. Eles vêm no cabeçalho `Set-Cookie` das respostas (que tirei das saídas para deixar mais limpo). O `laravel-session` guarda a sessão no servidor, e o token CSRF fica ligado a essa sessão. O `XSRF-TOKEN` é uma cópia desse token que o Laravel entrega ao navegador. Um JavaScript (fetch ou axios, por exemplo) pode devolver esse valor no cabeçalho `X-XSRF-TOKEN`. Um formulário HTML não precisa do cookie, ele usa o campo `_token`.
+
+**4. Como o meu formulário passa pela proteção?**
+Com a diretiva `@csrf` dentro do `<form>`. Ela gera um `<input type="hidden" name="_token" value="...">`, com o token da sessão. Quando o formulário é enviado, o Laravel compara esse valor com o da sessão e deixa a requisição passar. Na atividade 09 aparece esse campo no HTML da página de cadastro.
+
