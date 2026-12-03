@@ -1184,3 +1184,224 @@ Quando a validação falha, o `validate()` redireciona de volta e guarda os dado
 **3. Por que os cadastros somem quando a sessão acaba?**
 Porque quartos e reservas estão guardados só na sessão, e não em um banco de dados. A sessão tem prazo: o cookie `laravel-session` tem `Max-Age=7200`, ou seja, expira em 2 horas. Quando a sessão acaba, os dados guardados nela deixam de existir. Para guardar isso de forma permanente, a próxima aula vai usar banco de dados com Eloquent.
 
+## Atividade 10: Resource routes e reservas
+
+### O que fiz
+- Criei `Route::resource('reservas', ReservaController::class)`, que gera as 7 rotas do CRUD de uma vez.
+- Criei o `ReservaController` com `index`, `create`, `store`, `show` e `destroy`. Os métodos `edit` e `update` existem, mas chamam `abort(404)`, porque a edição não entrou no escopo desta aula.
+- Uma reserva é um `Reserva` com um `Quarto` e pelo menos um `Hospede`. O primeiro hóspede é o responsável e precisa ser maior de idade. As reservas ficam na sessão, do mesmo jeito que os quartos.
+- Criei as views `reservas/index`, `reservas/create` e `reservas/show`. Na lista, o botão Excluir é um formulário com `@csrf` e `@method('DELETE')`.
+
+### Saídas
+
+Rotas geradas pelo resource:
+
+**php artisan route:list --name=reservas**
+
+```text
+ GET|HEAD reservas .. reservas.index › ReservaController@index
+ POST reservas .. reservas.store › ReservaController@store
+ GET|HEAD reservas/create . reservas.create › ReservaController@create
+ GET|HEAD reservas/{reserva} .. reservas.show › ReservaController@show
+ PUT|PATCH reservas/{reserva} reservas.update › ReservaController@upda…
+ DELETE reservas/{reserva} reservas.destroy › ReservaController@des…
+ GET|HEAD reservas/{reserva}/edit reservas.edit › ReservaController@e…
+
+ Showing [7] routes
+```
+
+Lista vazia (sessão nova, cookie `cookies-reservas.txt`, apagado antes):
+
+```bash
+rm -f cookies-reservas.txt
+curl -s -b cookies-reservas.txt -c cookies-reservas.txt http://127.0.0.1:8000/reservas | grep -E "Nenhuma reserva|alerta-sucesso"
+```
+```text
+                    <td colspan="4">Nenhuma reserva cadastrada.</td>
+```
+
+Para cadastrar, pego o token da página `/reservas/create` e envio todos os campos do formulário (nomes conferidos em `resources/views/reservas/create.blade.php` e nas regras de `ReservaController@store`):
+
+```bash
+TOKEN=$(curl -s -c cookies-reservas.txt -b cookies-reservas.txt http://127.0.0.1:8000/reservas/create | grep -oP 'name="_token" value="\K[^"]+')
+curl -s -i -c cookies-reservas.txt -b cookies-reservas.txt -X POST http://127.0.0.1:8000/reservas --data-urlencode "_token=$TOKEN" --data-urlencode "hospede_nome=Ana Lima" --data-urlencode "hospede_cpf=123.456.789-00" --data-urlencode "hospede_idade=30" --data-urlencode "quarto_numero=2" --data-urlencode "data_entrada=2027-03-10" --data-urlencode "diarias=3" | grep -v "^Set-Cookie"
+```
+```text
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 03 Dec 2026 00:02:55 GMT
+Location: http://127.0.0.1:8000/reservas
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="refresh" content="0;url='http://127.0.0.1:8000/reservas'" />
+
+        <title>Redirecting to http://127.0.0.1:8000/reservas</title>
+    </head>
+    <body>
+        Redirecting to <a href="http://127.0.0.1:8000/reservas">http://127.0.0.1:8000/reservas</a>.
+    </body>
+</html>
+```
+
+Lista com a reserva:
+
+```bash
+curl -s -b cookies-reservas.txt -c cookies-reservas.txt http://127.0.0.1:8000/reservas | grep -E "alerta-sucesso|<td>Ana|R[$] 825|reservas/0\""
+```
+```text
+                    <p class="alerta-sucesso">Reserva cadastrada!</p>
+                    <td>Ana Lima</td>
+                    <td>R$ 825,00</td>
+                        <a href="http://127.0.0.1:8000/reservas/0">Detalhes</a>
+                        <form method="POST" action="http://127.0.0.1:8000/reservas/0" style="display:inline">
+```
+
+![Lista de reservas](prints/a10-reservas.png)
+
+Detalhe da reserva. O id na URL é a posição na lista (`0`), e não o código da reserva (`#1`):
+
+```bash
+curl -i -s -b cookies-reservas.txt -c cookies-reservas.txt http://127.0.0.1:8000/reservas/0 | grep -v "^Set-Cookie" | head -12
+```
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Thu, 03 Dec 2026 00:02:55 GMT
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+```
+
+```bash
+curl -s -b cookies-reservas.txt -c cookies-reservas.txt http://127.0.0.1:8000/reservas/0 | grep -E "<h2>|<li>|<h3>"
+```
+```text
+            <h2>Reserva #1</h2>
+        <li>Quarto: 2 (Duplo)</li>
+        <li>Entrada: 10/03/2027 | Saída: 13/03/2027</li>
+        <li>Diárias: 3</li>
+        <li>Café por dia: R$ 25,00</li>
+        <li>Total: R$ 825,00</li>
+    <h3>Hóspedes</h3>
+                    <li>Ana Lima | CPF ***.456.789-** | 30 anos</li>
+```
+
+![Detalhe da reserva](prints/a10-reserva-detalhe.png)
+
+Exclusão enviada como POST com `_method=DELETE` e token:
+
+```bash
+TOKEN=$(curl -s -c cookies-reservas.txt -b cookies-reservas.txt http://127.0.0.1:8000/reservas/create | grep -oP 'name="_token" value="\K[^"]+')
+curl -s -i -c cookies-reservas.txt -b cookies-reservas.txt -X POST http://127.0.0.1:8000/reservas/0 --data-urlencode "_token=$TOKEN" --data-urlencode "_method=DELETE" | grep -v "^Set-Cookie"
+```
+```text
+HTTP/1.1 302 Found
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+Date: Thu, 03 Dec 2026 00:02:55 GMT
+Location: http://127.0.0.1:8000/reservas
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <meta http-equiv="refresh" content="0;url='http://127.0.0.1:8000/reservas'" />
+
+        <title>Redirecting to http://127.0.0.1:8000/reservas</title>
+    </head>
+    <body>
+        Redirecting to <a href="http://127.0.0.1:8000/reservas">http://127.0.0.1:8000/reservas</a>.
+    </body>
+</html>
+```
+
+Lista depois da exclusão:
+
+```bash
+curl -s -b cookies-reservas.txt -c cookies-reservas.txt http://127.0.0.1:8000/reservas | grep -E "alerta-sucesso|Nenhuma reserva"
+```
+```text
+                    <p class="alerta-sucesso">Reserva excluída!</p>
+                    <td colspan="4">Nenhuma reserva cadastrada.</td>
+```
+
+![Lista de reservas depois da exclusão](prints/a10-exclusao.png)
+
+Exclusão com DELETE direto, sem token e sem cookie:
+
+```bash
+curl -i -s -X DELETE http://127.0.0.1:8000/reservas/0 | grep -v "^Set-Cookie" | head -12
+```
+```text
+HTTP/1.1 419 unknown status
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+date: Thu, 03 Dec 2026 00:02:55 GMT
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+```
+
+```bash
+curl -s -X DELETE http://127.0.0.1:8000/reservas/0 | grep -i "<title>"
+```
+```text
+        <title>Page Expired</title>
+```
+
+Para ver como o `artisan` gera o `ReservaController` do zero, rodei o comando numa cópia do projeto, apagando antes o controller da cópia (o projeto real não foi alterado):
+
+```bash
+php artisan make:controller ReservaController --resource
+```
+```text
+
+ INFO Controller [app/Http/Controllers/ReservaController.php] created successfully. 
+
+```
+
+### Perguntas
+
+**1. Monte a tabela de rotas com o que o route:list mostrou.**
+
+| Método | URI | Nome | Método do controller | Para que serve |
+|---|---|---|---|---|
+| `GET\|HEAD` | `/reservas` | `reservas.index` | `index` | lista as reservas |
+| `GET\|HEAD` | `/reservas/create` | `reservas.create` | `create` | formulário de nova reserva |
+| `POST` | `/reservas` | `reservas.store` | `store` | grava a nova reserva |
+| `GET\|HEAD` | `/reservas/{reserva}` | `reservas.show` | `show` | mostra os detalhes de uma reserva |
+| `GET\|HEAD` | `/reservas/{reserva}/edit` | `reservas.edit` | `edit` | formulário de edição (responde 404 nesta aula) |
+| `PUT\|PATCH` | `/reservas/{reserva}` | `reservas.update` | `update` | atualização (responde 404 nesta aula) |
+| `DELETE` | `/reservas/{reserva}` | `reservas.destroy` | `destroy` | exclui a reserva |
+
+**2. O que é method spoofing e onde eu usei?**
+O HTML só consegue enviar GET e POST num formulário. Para simular um DELETE, coloco `@method('DELETE')` dentro do formulário, que cria um campo oculto `_method=DELETE`. O Laravel lê esse campo e trata a requisição como DELETE. Na captura, o POST com `_method=DELETE` e o token excluiu a reserva e mostrou "Reserva excluída!".
+
+**3. Por que o `curl -X DELETE` deu 419?**
+Porque a requisição não tinha o token CSRF. O middleware de CSRF roda antes da rota `destroy`, e o DELETE altera dados, então ele exige o token, igual ao POST. Com o token, a exclusão funciona; sem ele, o Laravel recusa.
+
+**4. Qual a vantagem das resource routes e qual cuidado eu tenho com elas?**
+A vantagem é que uma linha gera 7 rotas, com nomes e convenção padronizados. Na atividade 09 precisei de duas linhas para duas ações; aqui uma linha cobre o CRUD inteiro, e dá para achar a ação pelo nome da rota.
+
+O cuidado é que as rotas `edit` e `update` aparecem na tabela mesmo sem implementação de verdade. No meu `ReservaController` os dois métodos chamam `abort(404)`, então, pelo código, `GET /reservas/0/edit` e `PUT /reservas/0` devem responder 404 (testei: `GET /reservas/0/edit` deu 404 e `PUT /reservas/0` com `Sec-Fetch-Site: same-origin` também deu 404). A rota existe, mas a ação não faz nada útil. Por isso vale conferir o controller antes de achar que a funcionalidade está pronta. Outro cuidado: o id da URL é a posição na lista. Se eu excluo uma reserva, os índices são recalculados, então a URL de uma reserva pode mudar.
