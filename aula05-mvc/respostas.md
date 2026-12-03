@@ -662,3 +662,97 @@ O `alert()` rodou no navegador; no print ele aparece como uma caixa porque o nav
 **2. Qual a vantagem do `@forelse` em relação a `@foreach` com `@if`?**
 Com `@forelse`, o bloco `@empty` cuida da lista vazia no mesmo lugar em que a lista é percorrida. Com `@foreach` eu precisaria de um `@if` por fora para checar se a lista tem itens, e o código fica mais longo. Na view de quartos, o `@empty` mostra a linha "Nenhum quarto cadastrado." sem precisar de mais nenhuma condição.
 
+## Atividade 07: Controllers
+
+### O que fiz
+- Criei o `PaginaController` com `php artisan make:controller PaginaController`.
+- Coloquei os métodos `inicio()`, `sobre()` e `contato()` no controller, cada um devolvendo `view(...)`.
+- Troquei as rotas de `/`, `/sobre` e `/contato` para `[PaginaController::class, 'metodo']`.
+
+### Saídas
+
+**php artisan make:controller PaginaController**
+
+```text
+ INFO Controller [app/Http/Controllers/PaginaController.php] created successfully. 
+```
+
+**php artisan route:list**
+
+```text
+ GET|HEAD / .. inicio › PaginaController@inicio
+ GET|HEAD contato .. contato › PaginaController@contato
+ GET|HEAD sobre .. sobre › PaginaController@sobre
+ GET|HEAD storage/{path} storage.local › vendor/laravel/framework/src/Illum…
+ PUT storage/{path} storage.local.upload › vendor/laravel/framework/sr…
+ GET|HEAD up .. Illuminate\Foundation › HealthCheck
+
+ Showing [6] routes
+```
+
+**grep -n namespace app/Http/Controllers/PaginaController.php**
+
+```text
+3:namespace App\Http\Controllers;
+```
+
+**grep -n -A6 '"autoload": {' composer.json**
+
+```text
+22:    "autoload": {
+23-        "psr-4": {
+24-            "App\\": "app/",
+25-            "Database\\Factories\\": "database/factories/",
+26-            "Database\\Seeders\\": "database/seeders/"
+27-        }
+28-    },
+```
+
+Para ver o erro de método inexistente, troquei o nome do método de `sobre` para `sobr` e fiz a requisição:
+
+**curl -s -i http://127.0.0.1:8000/sobre | head -20**
+
+```text
+HTTP/1.1 500 Internal Server Error
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Cache-Control: no-cache, private
+date: Wed, 02 Dec 2026 19:05:33 GMT
+Content-Type: text/html; charset=utf-8
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+
+    <title>Laravel</title>
+
+    <link
+        rel="icon" type="image/svg+xml"
+```
+
+O log do Laravel:
+
+**sed -n '865,869p' storage/logs/laravel.log (ultima entrada do log)**
+
+```text
+[2026-12-02 19:05:33] local.ERROR: Call to undefined method App\Http\Controllers\PaginaController::sobr() {"exception":"[object] (Error(code: 0): Call to undefined method App\\Http\\Controllers\\PaginaController::sobr() at /tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/vendor/laravel/framework/src/Illuminate/Routing/ControllerDispatcher.php:46)
+[stacktrace]
+#0 /tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/vendor/laravel/framework/src/Illuminate/Routing/Route.php(276): Illuminate\\Routing\\ControllerDispatcher->dispatch()
+#1 /tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/vendor/laravel/framework/src/Illuminate/Routing/Route.php(216): Illuminate\\Routing\\Route->runController()
+#2 /tmp/claude-1000/-home-davimaciel/b8cf8b6c-4b40-4073-aa68-bf94a5a3a494/scratchpad/copia-aula05/vendor/laravel/framework/src/Illuminate/Routing/Router.php(835): Illuminate\\Routing\\Route->run()
+```
+
+### Perguntas
+
+**1. O que mudou na coluna Action do route:list?**
+Antes apareciam closures com `routes/web.php:linha`. Agora aparecem `PaginaController@inicio`, `PaginaController@sobre` e `PaginaController@contato`. Isso mostra que a rota aponta para um método de uma classe, e não para uma função solta no arquivo de rotas.
+
+**2. Por que o namespace `App\Http\Controllers` bate com a pasta `app/Http/Controllers`?**
+Por causa do autoload PSR-4 declarado no `composer.json`: `"App\\": "app/"`. Isso diz que o namespace `App\` começa na pasta `app/`. Assim, a classe `App\Http\Controllers\PaginaController` está no arquivo `app/Http/Controllers/PaginaController.php`. O `namespace` no topo do arquivo precisa seguir o caminho da pasta.
+
+**3. O que aconteceu com o método `sobr`?**
+A rota `/sobre` continuou existindo, então o Laravel tentou chamar `PaginaController::sobr()`, que não existe. O resultado foi `500 Internal Server Error`, com o erro "Call to undefined method App\Http\Controllers\PaginaController::sobr()". Não foi 404 porque a rota casou. O erro só apareceu depois, quando o Laravel tentou executar o método.
+
