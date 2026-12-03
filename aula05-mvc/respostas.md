@@ -436,3 +436,120 @@ Na aula anterior vi os cookies `XSRF-TOKEN` e `laravel-session`. Eles vêm no ca
 **4. Como o meu formulário passa pela proteção?**
 Com a diretiva `@csrf` dentro do `<form>`. Ela gera um `<input type="hidden" name="_token" value="...">`, com o token da sessão. Quando o formulário é enviado, o Laravel compara esse valor com o da sessão e deixa a requisição passar. Na atividade 09 aparece esse campo no HTML da página de cadastro.
 
+## Atividade 05: Views com Blade
+
+### O que fiz
+- Criei o layout `resources/views/layouts/app.blade.php`, com `@yield('titulo')` e `@yield('conteudo')`, e o menu em `partials/menu.blade.php`, incluído com `@include`.
+- Criei as views `inicio`, `sobre` e `contato`, que usam `@extends('layouts.app')` e `@section`.
+- Movi o CSS para `public/css/estilo.css` e ligo nele com `asset()`.
+- Testei tirando o `@endsection` de `sobre.blade.php`, para ver o erro.
+
+### Saídas
+
+Página de contato, já com o layout:
+
+**curl -i http://127.0.0.1:8000/contato | head -80**
+
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:04:58 GMT
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contato | Pousada Serra Verde</title>
+    <link rel="stylesheet" href="http://127.0.0.1:8000/css/estilo.css">
+</head>
+<body>
+    <header class="topo">
+    <h1 class="marca">Pousada Serra Verde</h1>
+    <nav>
+        <a href="http://127.0.0.1:8000">Início</a>
+        <a href="http://127.0.0.1:8000/sobre">Sobre</a>
+        <a href="http://127.0.0.1:8000/contato">Contato</a>
+    </nav>
+</header>
+
+    <main>
+        
+            <h2>Contato</h2>
+    <p>Fale com a Pousada Serra Verde pelo telefone (88) 3000-0000 ou pelo e-mail contato@pousadaserraverde.com.br.</p>
+    <p><a href="http://127.0.0.1:8000/sobre">Conheça a pousada</a></p>
+    </main>
+
+    <footer>
+        <p>Programação Web I | IFCE Campus Boa Viagem</p>
+    </footer>
+</body>
+</html>
+```
+
+Contagem de diretivas no HTML recebido:
+
+**curl -s http://127.0.0.1:8000/contato | grep -c '@extends\|@yield'**
+
+```text
+0
+```
+
+As views compiladas pelo Blade:
+
+**ls storage/framework/views | head**
+
+```text
+7b44641de48c503bda3ee118dff363bf.php
+a4d5ee9135e90b468d8aca8cb0622e96.php
+b396e93040e478898867d5ba164c78d1.php
+```
+
+Com o `@endsection` removido de `sobre.blade.php`:
+
+**curl -s -i http://127.0.0.1:8000/sobre | head -20**
+
+```text
+HTTP/1.1 200 OK
+Host: 127.0.0.1:8000
+Connection: close
+X-Powered-By: PHP/8.4.28
+Content-Type: text/html; charset=utf-8
+Cache-Control: no-cache, private
+Date: Wed, 02 Dec 2026 19:05:01 GMT
+
+
+<h2>Sobre a pousada</h2>
+    <p>Sistema da Pousada Serra Verde</p>
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sobre | Pousada Serra Verde</title>
+```
+
+![Início](prints/a05-inicio.png)
+
+![Sobre](prints/a05-sobre.png)
+
+![Contato](prints/a05-contato.png)
+
+![Código-fonte da página /contato (Ctrl+U), sem `@extends` nem `@yield`](prints/a05-codigo-fonte.png)
+
+### Perguntas
+
+**1. Por que não aparece `@extends` nem `@yield` no HTML que chega no navegador?**
+Porque o Blade é compilado no servidor. O Laravel transforma cada arquivo `.blade.php` em PHP puro, guardado em `storage/framework/views` (a listagem acima mostra esses arquivos), e executa esse PHP. O navegador recebe só o HTML final. O `grep` deu 0 linhas, então não sobrou nenhuma diretiva no HTML.
+
+**2. Por que o CSS fica em `public/` e não em `resources/`?**
+Porque só a pasta `public/` é a raiz web: é a única parte que o servidor entrega diretamente pelo navegador, e o `public/index.php` é o ponto de entrada da aplicação. Um arquivo em `resources/` não tem URL. Por isso o layout usa `asset('css/estilo.css')`, que gera `http://127.0.0.1:8000/css/estilo.css`.
+
+**3. O que aconteceu quando tirei o @endsection?**
+Eu esperava um erro do Blade, mas o Laravel 13 não reclamou. A página `/sobre` respondeu `200 OK`, e o conteúdo da seção (`<h2>Sobre a pousada</h2>`) saiu antes do `<!DOCTYPE html>` do layout, ou seja, fora do `<main>`. Quando coloquei o `@endsection` de volta, a página voltou a ficar certa. Ou seja: a falta da diretiva não gerou um aviso, mas quebrou a estrutura do HTML.
+
