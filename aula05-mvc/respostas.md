@@ -553,3 +553,112 @@ Porque só a pasta `public/` é a raiz web: é a única parte que o servidor ent
 **3. O que aconteceu quando tirei o @endsection?**
 Eu esperava um erro do Blade, mas o Laravel 13 não reclamou. A página `/sobre` respondeu `200 OK`, e o conteúdo da seção (`<h2>Sobre a pousada</h2>`) saiu antes do `<!DOCTYPE html>` do layout, ou seja, fora do `<main>`. Quando coloquei o `@endsection` de volta, a página voltou a ficar certa. Ou seja: a falta da diretiva não gerou um aviso, mas quebrou a estrutura do HTML.
 
+## Atividade 06: Exibindo dados na view
+
+### O que fiz
+- Criei o `QuartoController` com o método `index()`, que manda uma lista de quartos para `quartos/index.blade.php`. Nessa etapa a lista era fixa no controller, com os quartos Simples 101, Duplo 102 e Suíte 201.
+- Na view usei `@forelse` para percorrer a lista, com `@empty` para a lista vazia.
+- Testei o escape de HTML: primeiro com `{{ }}`, depois com `{!! !!}` de propósito, para ver a diferença, e voltei para `{{ }}`.
+- Adaptei o limite do destaque (`Destaque`) para diárias acima de R$ 200,00, e não de R$ 30,00 como no enunciado, porque as diárias da pousada são bem maiores que R$ 30.
+
+### Saídas
+
+Lista com os quartos:
+
+**curl -s http://127.0.0.1:8000/quartos | sed -n '/<main>/,/<\/main>/p'**
+
+```text
+    <main>
+        
+            <h2>Quartos da pousada</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Quarto</th>
+                <th>Diária</th>
+            </tr>
+        </thead>
+        <tbody>
+                            <tr>
+                    <td>Quarto Simples 101</td>
+                    <td>
+                        R$ 150,00
+                                            </td>
+                </tr>
+                            <tr>
+                    <td>Quarto Duplo 102</td>
+                    <td>
+                        R$ 220,00
+                                                    <span class="destaque-preco">Destaque</span>
+                                            </td>
+                </tr>
+                            <tr>
+                    <td>Suíte 201</td>
+                    <td>
+                        R$ 380,00
+                                                    <span class="destaque-preco">Destaque</span>
+                                            </td>
+                </tr>
+                    </tbody>
+    </table>
+    </main>
+```
+
+![Quartos](prints/a06-quartos.png)
+
+Lista vazia:
+
+**curl -s http://127.0.0.1:8000/quartos | sed -n '/<main>/,/<\/main>/p'**
+
+```text
+    <main>
+        
+            <h2>Quartos da pousada</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Quarto</th>
+                <th>Diária</th>
+            </tr>
+        </thead>
+        <tbody>
+                            <tr>
+                    <td colspan="2">Nenhum quarto cadastrado.</td>
+                </tr>
+                    </tbody>
+    </table>
+    </main>
+```
+
+![Página /quartos com a lista vazia](prints/a06-lista-vazia.png)
+
+Texto com `<script>` exibido com `{{ }}` (escapado):
+
+**curl -s http://127.0.0.1:8000/quartos | grep -n -i 'script'**
+
+```text
+52:                    <td>&lt;script&gt;alert(&#039;invadido&#039;)&lt;/script&gt;</td>
+```
+
+Mesmo texto exibido com `{!! !!}` (sem escape):
+
+**curl -s http://127.0.0.1:8000/quartos | grep -n -i 'script'**
+
+```text
+52:                    <td><script>alert('invadido')</script></td>
+```
+
+![Texto de `<script>` escapado com `{{ }}` em /quartos](prints/a06-xss-escapado.png)
+
+![Script executado com `{!! !!}` em /quartos](prints/a06-xss-executado.png)
+
+O `alert()` rodou no navegador; no print ele aparece como uma caixa porque o navegador headless não captura janelas de alerta.
+
+### Perguntas
+
+**1. Qual a diferença entre `{{ }}` e `{!! !!}`?**
+`{{ }}` escapa o conteúdo: o Laravel passa o valor pela função `htmlspecialchars`, como vimos na Aula 02. Por isso `<script>` vira `&lt;script&gt;` e aparece como texto na tela. `{!! !!}` imprime o valor cru, sem escapar. Com ele, o navegador recebe a tag `<script>` de verdade e executaria o código. Por isso uso `{!! !!}` só com conteúdo confiável, e para dados que vêm de usuários eu deixo sempre `{{ }}`.
+
+**2. Qual a vantagem do `@forelse` em relação a `@foreach` com `@if`?**
+Com `@forelse`, o bloco `@empty` cuida da lista vazia no mesmo lugar em que a lista é percorrida. Com `@foreach` eu precisaria de um `@if` por fora para checar se a lista tem itens, e o código fica mais longo. Na view de quartos, o `@empty` mostra a linha "Nenhum quarto cadastrado." sem precisar de mais nenhuma condição.
+
